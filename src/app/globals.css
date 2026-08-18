@@ -1,26 +1,34 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-marca-50: #fff5ed;
+  --color-marca-100: #ffe8d4;
+  --color-marca-200: #ffcda8;
+  --color-marca-300: #ffa970;
+  --color-marca-400: #ff7a36;
+  --color-marca-500: #fb5a12;
+  --color-marca-600: #ea3f06;
+  --color-marca-700: #c22e08;
+  --color-marca-800: #9a270f;
+  --color-marca-900: #7c2410;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-slate-100);
+  color: var(--color-slate-900);
+}
+
+/* Scrollbars discretos para las tablas anchas */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-300) transparent;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
 }

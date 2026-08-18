@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VelozPack — MVP de gestión para cadetería / mensajería / encomiendas
 
-## Getting Started
+Sistema de gestión operativa para una empresa de envíos: alta de empleados y vehículos,
+clientes, tickets de envío con ubicaciones y seguimiento de estados, tarifario y
+liquidación de comisiones.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Zustand (persistido en `localStorage`).
+
+## Cómo correrlo
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # build de producción
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+No hace falta base de datos: los datos viven en el navegador (`localStorage`, clave
+`cadeteria-mvp`) y arrancan con un juego de datos de demostración. El botón
+**Restaurar demo** del encabezado vuelve todo al estado inicial.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Estructura
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+  app/                    # rutas (páginas finas: solo montan la pantalla)
+    page.tsx              # panel operativo
+    tickets/              # listado + detalle del envío
+    clientes/  empleados/  vehiculos/  costos/  liquidaciones/
+  components/
+    layout/               # AppShell, Sidebar, Topbar, PageHeader, HydrationGate
+    ui/                   # Button, Card, Modal, DataTable, Badge, Field, …
+    dashboard/  tickets/  clientes/  empleados/  vehiculos/  costos/
+  types/                  # modelo de dominio + catálogos de opciones
+  store/                  # Zustand: un store con slices por dominio
+    slices/               # empleados, clientes, vehículos, costos, tickets, ui
+    selectors.ts          # derivados: KPIs, liquidaciones, cuentas corrientes
+  api/                    # capa de acceso a datos (async) con validaciones
+  lib/                    # formato, cálculo de tarifas, filtros, datos semilla
+```
 
-## Learn More
+Un componente por archivo. Las páginas no tienen lógica: cada una monta un componente
+`*Screen` que resuelve estado, filtros y modales.
 
-To learn more about Next.js, take a look at the following resources:
+### Capa `api`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`src/api/*` expone funciones **asíncronas** (`listar`, `crear`, `actualizar`, `eliminar`, …)
+que hoy resuelven contra el store en memoria y concentran las reglas de negocio
+(DNI/CUIT duplicado, capacidad del vehículo, transiciones de estado válidas, borrado
+bloqueado si hay envíos asociados). Cuando exista un backend real solo hay que
+reemplazar el cuerpo de esas funciones por un `fetch` — los componentes no cambian.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Las pantallas **leen** del store (reactivo) y **escriben** por la capa `api`.
 
-## Deploy on Vercel
+## Módulos
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Pantalla | Qué resuelve |
+|---|---|
+| **Panel** | Envíos del día, pendientes de asignar, facturación, margen, ranking de cadetes |
+| **Envíos** | Alta con origen/destino, filtros, asignación de cadete, cambio de estado con seguimiento |
+| **Clientes** | Datos fiscales, condiciones comerciales, descuento, límite y saldo de cuenta corriente |
+| **Empleados** | Datos personales, domicilio, rol, comisión, vehículo asignado, licencia y seguro |
+| **Vehículos** | Catálogo de tipos: capacidad (kg / m³), costo por km, requisitos |
+| **Tarifario** | Precio por servicio + zona; alerta de combinaciones sin tarifa vigente |
+| **Liquidaciones** | Comisiones por cadete, efectivo a rendir, por período |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Modelo de dominio
+
+- **Envío (`Ticket`)** — número correlativo, cliente, servicio (express / normal /
+  programado / encomienda), zona, origen y destino (`Ubicacion` con contacto y
+  referencia), fechas, bultos, peso, distancia, valor declarado, forma de pago,
+  desglose de costos e historial de estados.
+- **Ciclo de vida** — `pendiente → asignado → retirado → en_transito → entregado`,
+  con desvíos a `no_entregado` y `cancelado`. Las transiciones válidas están en
+  `TRANSICIONES_ESTADO`; entregar exige receptor y no entregar exige motivo.
+- **Tarifación** (`src/lib/tarifas.ts`) — la tarifa se elige por *servicio + zona*:
+
+  ```
+  base
+  + km excedentes × precio/km
+  + kg excedentes × precio/kg
+  + seguro (% del valor declarado)
+  + recargo de retorno
+  − descuento comercial del cliente
+  = subtotal  → + IVA 21% = total
+  ```
+
+  Sobre el subtotal se calcula la **comisión del cadete**; con el costo/km del
+  vehículo se estima el **margen** del envío. El total se puede pisar a mano.
+
+## Qué quedó fuera del MVP
+
+Autenticación y roles reales, facturación electrónica (AFIP), hojas de ruta y
+optimización de recorridos, geocodificación / mapas, app para el cadete, y
+persistencia en base de datos.
