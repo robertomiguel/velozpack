@@ -16,6 +16,26 @@ export function formatNumero(valor: number): string {
   return numero.format(Number.isFinite(valor) ? valor : 0);
 }
 
+export function formatKm(km: number): string {
+  return `${numero.format(Number.isFinite(km) ? km : 0)} km`;
+}
+
+/** Minutos → "45 min" o "2 h 15 min". */
+export function formatDuracion(minutos: number): string {
+  const total = Math.max(0, Math.round(Number.isFinite(minutos) ? minutos : 0));
+  const horas = Math.floor(total / 60);
+  const resto = total % 60;
+  if (!horas) return `${resto} min`;
+  return resto ? `${horas} h ${resto} min` : `${horas} h`;
+}
+
+export function formatHora(iso?: string): string {
+  if (!iso) return "—";
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return "—";
+  return fecha.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+}
+
 export function formatFecha(iso?: string): string {
   if (!iso) return "—";
   const fecha = new Date(iso);

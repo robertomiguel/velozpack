@@ -10,6 +10,7 @@ export interface ItemNavegacion {
 export const NAVEGACION: ItemNavegacion[] = [
   { href: "/", label: "Panel", icono: "dashboard", grupo: "Operación" },
   { href: "/tickets", label: "Envíos", icono: "envios", grupo: "Operación" },
+  { href: "/recorridos", label: "Hojas de ruta", icono: "mapa", grupo: "Operación" },
   { href: "/clientes", label: "Clientes", icono: "clientes", grupo: "Maestros" },
   { href: "/empleados", label: "Empleados", icono: "empleados", grupo: "Maestros" },
   { href: "/vehiculos", label: "Vehículos", icono: "vehiculos", grupo: "Maestros" },

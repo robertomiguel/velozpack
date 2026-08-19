@@ -36,6 +36,14 @@ export function nombreCliente(clientes: Cliente[], id?: ID): string {
   return cliente?.nombreFantasia || cliente?.razonSocial || "—";
 }
 
+/** Envíos que el cadete todavía tiene que recorrer. */
+export function enviosAbiertosDeCadete(tickets: Ticket[], cadeteId?: ID): Ticket[] {
+  if (!cadeteId) return [];
+  return tickets
+    .filter((t) => t.cadeteId === cadeteId && ESTADOS_ABIERTOS.includes(t.estado))
+    .sort((a, b) => a.fechaRetiro.localeCompare(b.fechaRetiro));
+}
+
 export interface ResumenOperativo {
   totalEnvios: number;
   enviosHoy: number;

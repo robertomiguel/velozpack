@@ -22,6 +22,7 @@ import {
 } from "@/types";
 import type { Ticket } from "@/types";
 import { CostoResumen } from "./CostoResumen";
+import { TramoEnvio } from "./TramoEnvio";
 import { UbicacionFieldset } from "./UbicacionFieldset";
 
 interface Props {
@@ -195,6 +196,13 @@ export function TicketFormModal({ ticket, onCerrar }: Props) {
             onCambio={(ubicacion) => set("destino", ubicacion)}
           />
 
+          <TramoEnvio
+            origen={borrador.origen}
+            destino={borrador.destino}
+            distanciaKm={borrador.distanciaKm}
+            onDistancia={(km) => set("distanciaKm", km)}
+          />
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Field label="Fecha y hora de retiro" requerido className="col-span-2">
               <Input
@@ -259,7 +267,11 @@ export function TicketFormModal({ ticket, onCerrar }: Props) {
                 onChange={(e) => set("pesoKg", Number(e.target.value))}
               />
             </Field>
-            <Field label="Distancia (km)" requerido>
+            <Field
+              label="Distancia (km)"
+              requerido
+              ayuda="La calcula el mapa o se carga a mano."
+            >
               <Input
                 type="number"
                 min={0}

@@ -1,7 +1,12 @@
 "use client";
 
+import { useState } from "react";
+import { SelectorUbicacionModal } from "@/components/mapa/SelectorUbicacionModal";
+import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
+import { formatCoordenada, tieneCoordenadas } from "@/lib/geo";
 import type { Ubicacion } from "@/types";
 
 interface Props {
@@ -18,6 +23,7 @@ export function UbicacionFieldset({
   onCambio,
   conContacto = true,
 }: Props) {
+  const [ubicando, setUbicando] = useState(false);
   const set = <K extends keyof Ubicacion>(campo: K, dato: Ubicacion[K]) =>
     onCambio({ ...valor, [campo]: dato });
 
@@ -26,6 +32,31 @@ export function UbicacionFieldset({
       <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
         {titulo}
       </legend>
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        {tieneCoordenadas(valor) ? (
+          <p className="flex items-center gap-1.5 text-xs text-emerald-700">
+            <Icon nombre="check" className="size-3.5" />
+            Ubicado en el mapa
+            <span className="tabular-nums text-slate-400">
+              {formatCoordenada(valor)}
+            </span>
+          </p>
+        ) : (
+          <p className="text-xs text-slate-400">
+            Sin ubicar: no se puede calcular la distancia real ni armar la hoja de ruta.
+          </p>
+        )}
+        <Button
+          type="button"
+          variante="secundario"
+          tamano="sm"
+          icono={<Icon nombre="mapa" className="size-3.5" />}
+          onClick={() => setUbicando(true)}
+        >
+          {tieneCoordenadas(valor) ? "Ajustar en el mapa" : "Buscar en el mapa"}
+        </Button>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
         <Field label="Calle" requerido className="col-span-2 sm:col-span-3">
@@ -99,6 +130,18 @@ export function UbicacionFieldset({
           />
         </Field>
       </div>
+
+      {ubicando && (
+        <SelectorUbicacionModal
+          titulo={`Ubicar ${titulo.toLowerCase()}`}
+          valor={valor}
+          onAceptar={(ubicacion) => {
+            onCambio(ubicacion);
+            setUbicando(false);
+          }}
+          onCerrar={() => setUbicando(false)}
+        />
+      )}
     </fieldset>
   );
 }
