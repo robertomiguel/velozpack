@@ -25,8 +25,9 @@ import { coordenadaDe } from "@/lib/geo";
 import { ticketsSinUbicar } from "@/lib/optimizadorRecorrido";
 import { cadetesActivos, enviosAbiertosDeCadete } from "@/store/selectors";
 import { useAppStore } from "@/store/useAppStore";
-import { MODOS_OPTIMIZACION } from "@/types";
+import { ETIQUETA_PARADA, MODOS_OPTIMIZACION } from "@/types";
 import type { ModoOptimizacion, Recorrido } from "@/types";
+import { tonoDeParada } from "@/components/recorridos/tonoParada";
 import { ListaParadas } from "./ListaParadas";
 
 export function RecorridosScreen() {
@@ -122,12 +123,8 @@ export function RecorridosScreen() {
               id: parada.id,
               coordenada: parada.coordenada,
               etiqueta: String(parada.orden),
-              titulo: `${parada.orden}. ${parada.tipo === "retiro" ? "Retiro" : "Entrega"} ${parada.numero}`,
-              tono: (parada.demoraMin > 1
-                ? "rojo"
-                : parada.tipo === "retiro"
-                  ? "azul"
-                  : "marca") as PuntoMapa["tono"],
+              titulo: `${parada.orden}. ${ETIQUETA_PARADA[parada.tipo]} ${parada.numero}`,
+              tono: tonoDeParada(parada),
             })),
           ],
     [recorrido],
@@ -241,7 +238,7 @@ export function RecorridosScreen() {
             <StatCard
               etiqueta="Paradas"
               valor={String(recorrido.paradas.length)}
-              detalle={`${recorrido.paradas.filter((p) => p.tipo === "retiro").length} retiros · ${recorrido.paradas.filter((p) => p.tipo === "entrega").length} entregas`}
+              detalle={`${recorrido.paradas.filter((p) => p.tipo === "retiro").length} retiros · ${recorrido.paradas.filter((p) => p.tipo === "entrega").length} entregas · ${recorrido.paradas.filter((p) => p.tipo === "retorno").length} retornos`}
               icono={<Icon nombre="mapa" />}
               acento="marca"
             />

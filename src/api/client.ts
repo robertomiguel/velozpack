@@ -25,6 +25,11 @@ export function estado(): AppState {
   return useAppStore.getState();
 }
 
+/** Nombre que queda registrado en el historial de los envíos. */
+export function usuarioActual(): string {
+  return estado().sesion?.nombre ?? "Sistema";
+}
+
 export async function ejecutar<T>(operacion: () => T): Promise<T> {
   await latencia();
   return operacion();

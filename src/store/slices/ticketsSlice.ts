@@ -1,4 +1,4 @@
-import { createId } from "@/lib/id";
+import { createCodigoSeguimiento, createId } from "@/lib/id";
 import { PROXIMO_NUMERO_SEED, ticketsSeed } from "@/lib/seed";
 import type { EventoTicket, ID, Ticket, TicketInput } from "@/types";
 import type { SliceCreator } from "../types";
@@ -30,6 +30,7 @@ export const createTicketsSlice: SliceCreator<TicketsSlice> = (set) => ({
         ...input,
         id: createId("tic"),
         numero: `ENV-${state.proximoNumero}`,
+        codigoSeguimiento: createCodigoSeguimiento(),
         createdAt: ahora,
         historial: [
           {

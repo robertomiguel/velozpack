@@ -1,7 +1,7 @@
 import { costoDeEnvio } from "@/lib/costoTicket";
 import type { DatosTarifables } from "@/lib/costoTicket";
 import { buscarTarifa } from "@/lib/tarifas";
-import { TRANSICIONES_ESTADO } from "@/types";
+import { retornoPendiente, TRANSICIONES_ESTADO } from "@/types";
 import type {
   EstadoTicket,
   FormaPago,
@@ -11,7 +11,7 @@ import type {
   TicketInput,
   Ubicacion,
 } from "@/types";
-import { ApiError, ejecutar, estado } from "./client";
+import { ApiError, ejecutar, estado, usuarioActual } from "./client";
 
 /** Lo que carga el operador en el formulario de alta/edición del envío. */
 export interface BorradorTicket extends DatosTarifables {
@@ -95,6 +95,18 @@ function armarInput(borrador: BorradorTicket, estadoTicket: EstadoTicket): Ticke
   };
 }
 
+/**
+ * Un cadete solo puede tocar sus propios envíos. El resto de los roles opera
+ * sobre todo — el control fino de permisos por rol queda para más adelante.
+ */
+function verificarPropiedad(ticket: Ticket) {
+  const { sesion } = estado();
+  if (sesion?.rol !== "cadete") return;
+  if (ticket.cadeteId !== sesion.empleadoId) {
+    throw new ApiError("Ese envío no está asignado a vos.");
+  }
+}
+
 export const ticketsApi = {
   listar: () => ejecutar(() => estado().tickets),
 
@@ -108,9 +120,9 @@ export const ticketsApi = {
   crear: (borrador: BorradorTicket): Promise<Ticket> =>
     ejecutar(() => {
       validar(borrador);
-      const { agregarTicket, usuarioActual } = estado();
+      const { agregarTicket } = estado();
       const inicial: EstadoTicket = borrador.cadeteId ? "asignado" : "pendiente";
-      return agregarTicket(armarInput(borrador, inicial), usuarioActual);
+      return agregarTicket(armarInput(borrador, inicial), usuarioActual());
     }),
 
   actualizar: (id: ID, borrador: BorradorTicket): Promise<void> =>
@@ -134,7 +146,6 @@ export const ticketsApi = {
         tarifas,
         tiposVehiculo,
         parchearTicket,
-        usuarioActual,
       } = estado();
 
       const ticket = tickets.find((t) => t.id === id);
@@ -170,7 +181,7 @@ export const ticketsApi = {
         {
           estado: ticket.estado === "pendiente" ? "asignado" : ticket.estado,
           fecha: new Date().toISOString(),
-          usuario: usuarioActual,
+          usuario: usuarioActual(),
           nota: nota || `Asignado a ${cadete.apellido}, ${cadete.nombre}`,
         },
       );
@@ -182,14 +193,24 @@ export const ticketsApi = {
     datos: DatosCambioEstado = {},
   ): Promise<void> =>
     ejecutar(() => {
-      const { tickets, parchearTicket, usuarioActual } = estado();
+      const { tickets, tarifas, parchearTicket } = estado();
       const ticket = tickets.find((t) => t.id === id);
       if (!ticket) throw new ApiError("El envío no existe.");
+      verificarPropiedad(ticket);
 
       if (!TRANSICIONES_ESTADO[ticket.estado].includes(nuevoEstado)) {
         throw new ApiError(
           `No se puede pasar de "${ticket.estado}" a "${nuevoEstado}".`,
         );
+      }
+      // Confirmar un pedido del portal es ponerle precio firme: sin tarifa vigente
+      // el envío entraría al circuito con costo cero.
+      if (ticket.estado === "a_confirmar" && nuevoEstado === "pendiente") {
+        if (!buscarTarifa(tarifas, ticket.tipoServicio, ticket.zona)) {
+          throw new ApiError(
+            "No hay tarifa vigente para ese servicio y zona. Corregí el envío o cargá la tarifa en Costos antes de confirmar.",
+          );
+        }
       }
       if (nuevoEstado === "asignado" && !ticket.cadeteId) {
         throw new ApiError("Asigná un cadete antes de avanzar el envío.");
@@ -211,7 +232,40 @@ export const ticketsApi = {
           receptorDni: datos.receptorDni ?? ticket.receptorDni,
           motivoNoEntrega: datos.motivoNoEntrega ?? ticket.motivoNoEntrega,
         },
-        { estado: nuevoEstado, fecha: ahora, usuario: usuarioActual, nota: datos.nota },
+        { estado: nuevoEstado, fecha: ahora, usuario: usuarioActual(), nota: datos.nota },
+      );
+    }),
+
+  /**
+   * El cadete dejó de vuelta en el origen lo que tenía que volver: la copia
+   * firmada de un envío con retorno, o la mercadería que no se pudo entregar.
+   */
+  confirmarRetorno: (id: ID, nota?: string): Promise<void> =>
+    ejecutar(() => {
+      const { tickets, parchearTicket } = estado();
+      const ticket = tickets.find((t) => t.id === id);
+      if (!ticket) throw new ApiError("El envío no existe.");
+      verificarPropiedad(ticket);
+
+      if (!retornoPendiente(ticket)) {
+        throw new ApiError("Este envío no tiene ningún retorno pendiente.");
+      }
+      if (ticket.estado !== "entregado" && ticket.estado !== "no_entregado") {
+        throw new ApiError(
+          "Primero cerrá la entrega: marcá el envío como entregado o como no entregado.",
+        );
+      }
+
+      const ahora = new Date().toISOString();
+      parchearTicket(
+        id,
+        { retornoConfirmado: ahora },
+        {
+          estado: ticket.estado,
+          fecha: ahora,
+          usuario: usuarioActual(),
+          nota: nota || "Retorno cumplido: se dejó en el origen.",
+        },
       );
     }),
 
@@ -220,8 +274,11 @@ export const ticketsApi = {
       const { tickets, eliminarTicket } = estado();
       const ticket = tickets.find((t) => t.id === id);
       if (!ticket) throw new ApiError("El envío no existe.");
-      if (ticket.estado !== "pendiente" && ticket.estado !== "cancelado") {
-        throw new ApiError("Solo se pueden eliminar envíos pendientes o cancelados.");
+      const borrables: EstadoTicket[] = ["a_confirmar", "pendiente", "cancelado"];
+      if (!borrables.includes(ticket.estado)) {
+        throw new ApiError(
+          "Solo se pueden eliminar envíos sin confirmar, pendientes o cancelados.",
+        );
       }
       eliminarTicket(id);
     }),

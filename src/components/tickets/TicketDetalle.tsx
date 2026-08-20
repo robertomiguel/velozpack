@@ -16,12 +16,14 @@ import { useAppStore } from "@/store/useAppStore";
 import {
   ESTADOS_TICKET,
   FORMAS_PAGO,
+  retornoPendiente,
   PRIORIDADES,
   TIPOS_SERVICIO,
   TRANSICIONES_ESTADO,
   ZONAS,
 } from "@/types";
 import type { EstadoTicket } from "@/types";
+import { ConfirmarRetornoModal } from "@/components/cadete/ConfirmarRetornoModal";
 import { AsignarCadeteModal } from "./AsignarCadeteModal";
 import { CambiarEstadoModal } from "./CambiarEstadoModal";
 import { CostoResumen } from "./CostoResumen";
@@ -44,6 +46,7 @@ export function TicketDetalle({ ticketId }: { ticketId: string }) {
   const [asignando, setAsignando] = useState(false);
   const [estadoDestino, setEstadoDestino] = useState<EstadoTicket | null>(null);
   const [confirmarBaja, setConfirmarBaja] = useState(false);
+  const [confirmarRetorno, setConfirmarRetorno] = useState(false);
 
   if (!ticket) {
     return (
@@ -184,6 +187,31 @@ export function TicketDetalle({ ticketId }: { ticketId: string }) {
                 <strong>No entregado:</strong> {ticket.motivoNoEntrega}
               </p>
             )}
+            {retornoPendiente(ticket) && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-800">
+                <span>
+                  <strong>Retorno pendiente:</strong>{" "}
+                  {ticket.estado === "no_entregado"
+                    ? "la mercadería tiene que volver al domicilio de retiro."
+                    : "algo tiene que volver al domicilio de retiro."}
+                </span>
+                {(ticket.estado === "entregado" || ticket.estado === "no_entregado") && (
+                  <Button
+                    variante="secundario"
+                    tamano="sm"
+                    onClick={() => setConfirmarRetorno(true)}
+                  >
+                    Marcar cumplido
+                  </Button>
+                )}
+              </div>
+            )}
+            {ticket.retornoConfirmado && (
+              <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                Retorno cumplido el {formatFechaHora(ticket.retornoConfirmado)}.
+              </p>
+            )}
+
             {ticket.receptorNombre && (
               <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
                 Recibió <strong>{ticket.receptorNombre}</strong>
@@ -255,6 +283,12 @@ export function TicketDetalle({ ticketId }: { ticketId: string }) {
           ticket={ticket}
           nuevoEstado={estadoDestino}
           onCerrar={() => setEstadoDestino(null)}
+        />
+      )}
+      {confirmarRetorno && (
+        <ConfirmarRetornoModal
+          ticket={ticket}
+          onCerrar={() => setConfirmarRetorno(false)}
         />
       )}
       {confirmarBaja && (

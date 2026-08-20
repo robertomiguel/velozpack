@@ -6,7 +6,14 @@ export interface Coordenada {
   lng: number;
 }
 
-export type TipoParada = "retiro" | "entrega";
+/** El retorno lleva al cadete de vuelta al origen del envío. */
+export type TipoParada = "retiro" | "entrega" | "retorno";
+
+export const ETIQUETA_PARADA: Record<TipoParada, string> = {
+  retiro: "Retiro",
+  entrega: "Entrega",
+  retorno: "Retorno",
+};
 
 /** Un punto que el cadete tiene que visitar: el retiro o la entrega de un envío. */
 export interface Parada {

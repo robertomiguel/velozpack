@@ -1,5 +1,5 @@
 import { margenTicket } from "@/lib/tarifas";
-import { ESTADOS_ABIERTOS } from "@/types";
+import { ESTADOS_ABIERTOS, retornoPendiente } from "@/types";
 import type {
   Cliente,
   Empleado,
@@ -36,6 +36,21 @@ export function nombreCliente(clientes: Cliente[], id?: ID): string {
   return cliente?.nombreFantasia || cliente?.razonSocial || "—";
 }
 
+/**
+ * Todo lo que el cadete tiene por hacer: los envíos abiertos más los que ya
+ * cerró pero le dejaron un retorno pendiente al origen.
+ */
+export function tareasDeCadete(tickets: Ticket[], cadeteId?: ID): Ticket[] {
+  if (!cadeteId) return [];
+  return tickets
+    .filter(
+      (t) =>
+        t.cadeteId === cadeteId &&
+        (ESTADOS_ABIERTOS.includes(t.estado) || retornoPendiente(t)),
+    )
+    .sort((a, b) => a.fechaRetiro.localeCompare(b.fechaRetiro));
+}
+
 /** Envíos que el cadete todavía tiene que recorrer. */
 export function enviosAbiertosDeCadete(tickets: Ticket[], cadeteId?: ID): Ticket[] {
   if (!cadeteId) return [];
@@ -50,6 +65,7 @@ export interface ResumenOperativo {
   abiertos: number;
   entregados: number;
   pendientesAsignar: number;
+  aConfirmar: number;
   incidencias: number;
   facturado: number;
   comisiones: number;
@@ -60,6 +76,7 @@ export interface ResumenOperativo {
 
 export function resumenOperativo(tickets: Ticket[]): ResumenOperativo {
   const porEstado = {
+    a_confirmar: 0,
     pendiente: 0,
     asignado: 0,
     retirado: 0,
@@ -78,7 +95,7 @@ export function resumenOperativo(tickets: Ticket[]): ResumenOperativo {
   for (const ticket of tickets) {
     porEstado[ticket.estado] += 1;
     if (esMismoDia(ticket.fechaRetiro)) enviosHoy += 1;
-    if (ticket.estado !== "cancelado") {
+    if (ticket.estado !== "cancelado" && ticket.estado !== "a_confirmar") {
       facturado += ticket.costo.total;
       comisiones += ticket.costo.comisionCadete;
       margen += margenTicket(ticket.costo);
@@ -97,6 +114,7 @@ export function resumenOperativo(tickets: Ticket[]): ResumenOperativo {
     abiertos,
     entregados: porEstado.entregado,
     pendientesAsignar: porEstado.pendiente,
+    aConfirmar: porEstado.a_confirmar,
     incidencias: porEstado.no_entregado,
     facturado,
     comisiones,

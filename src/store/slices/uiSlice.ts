@@ -6,6 +6,7 @@ import {
   TARIFAS_SEED,
   TIPOS_VEHICULO_SEED,
   ticketsSeed,
+  USUARIOS_SEED,
 } from "@/lib/seed";
 import type { SliceCreator } from "../types";
 
@@ -19,8 +20,6 @@ export interface Toast {
 
 export interface UiSlice {
   toasts: Toast[];
-  /** Usuario logueado simulado; queda registrado en el historial de los envíos. */
-  usuarioActual: string;
   /** Permite abrir el alta de envío desde cualquier pantalla (acceso del encabezado). */
   altaEnvioAbierta: boolean;
   abrirAltaEnvio: () => void;
@@ -32,7 +31,6 @@ export interface UiSlice {
 
 export const createUiSlice: SliceCreator<UiSlice> = (set) => ({
   toasts: [],
-  usuarioActual: "Carolina Ferreyra",
   altaEnvioAbierta: false,
 
   abrirAltaEnvio: () => set({ altaEnvioAbierta: true }),
@@ -54,5 +52,6 @@ export const createUiSlice: SliceCreator<UiSlice> = (set) => ({
       tarifas: TARIFAS_SEED,
       tickets: ticketsSeed(),
       proximoNumero: PROXIMO_NUMERO_SEED,
+      usuarios: USUARIOS_SEED,
     })),
 });

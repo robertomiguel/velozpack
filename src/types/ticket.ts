@@ -11,6 +11,7 @@ export const TIPOS_SERVICIO: Opcion<TipoServicio>[] = [
 ];
 
 export type EstadoTicket =
+  | "a_confirmar"
   | "pendiente"
   | "asignado"
   | "retirado"
@@ -20,6 +21,7 @@ export type EstadoTicket =
   | "cancelado";
 
 export const ESTADOS_TICKET: Opcion<EstadoTicket>[] = [
+  { value: "a_confirmar", label: "A confirmar" },
   { value: "pendiente", label: "Pendiente" },
   { value: "asignado", label: "Asignado" },
   { value: "retirado", label: "Retirado" },
@@ -31,6 +33,7 @@ export const ESTADOS_TICKET: Opcion<EstadoTicket>[] = [
 
 /** Transiciones válidas del ciclo de vida del envío. */
 export const TRANSICIONES_ESTADO: Record<EstadoTicket, EstadoTicket[]> = {
+  a_confirmar: ["pendiente", "cancelado"],
   pendiente: ["asignado", "cancelado"],
   asignado: ["retirado", "pendiente", "cancelado"],
   retirado: ["en_transito", "no_entregado", "cancelado"],
@@ -40,12 +43,16 @@ export const TRANSICIONES_ESTADO: Record<EstadoTicket, EstadoTicket[]> = {
   cancelado: [],
 };
 
+/** Envíos con trabajo operativo por delante (ya confirmados). */
 export const ESTADOS_ABIERTOS: EstadoTicket[] = [
   "pendiente",
   "asignado",
   "retirado",
   "en_transito",
 ];
+
+/** Lo que el cliente ve como "en curso": incluye lo que todavía no se confirmó. */
+export const ESTADOS_VIGENTES: EstadoTicket[] = ["a_confirmar", ...ESTADOS_ABIERTOS];
 
 export type Prioridad = "baja" | "normal" | "alta";
 
@@ -80,6 +87,11 @@ export interface EventoTicket {
 export interface Ticket {
   id: ID;
   numero: string;
+  /**
+   * Código público del envío. Con esto se sigue el estado desde `/seguimiento`
+   * sin necesidad de ingresar, así que no se deriva del número correlativo.
+   */
+  codigoSeguimiento: string;
   clienteId: ID;
   tipoServicio: TipoServicio;
   prioridad: Prioridad;
@@ -102,9 +114,28 @@ export interface Ticket {
   receptorNombre?: string;
   receptorDni?: string;
   motivoNoEntrega?: string;
+  /** Cuándo el cadete dejó de vuelta en el origen lo que tenía que volver. */
+  retornoConfirmado?: string;
   observaciones?: string;
   historial: EventoTicket[];
   createdAt: string;
 }
 
-export type TicketInput = Omit<Ticket, "id" | "numero" | "historial" | "createdAt">;
+/**
+ * Hay algo que tiene que volver al origen y todavía no volvió: o el envío se
+ * contrató con retorno (documentación firmada, remito conformado) o no se pudo
+ * entregar y la mercadería vuelve.
+ *
+ * Es una tarea pendiente, no un estado del envío: un envío entregado con retorno
+ * pendiente sigue estando entregado, y así lo siguen contando las liquidaciones.
+ */
+export function retornoPendiente(ticket: Ticket): boolean {
+  if (ticket.retornoConfirmado) return false;
+  if (ticket.estado === "a_confirmar" || ticket.estado === "cancelado") return false;
+  return ticket.requiereRetorno || ticket.estado === "no_entregado";
+}
+
+export type TicketInput = Omit<
+  Ticket,
+  "id" | "numero" | "codigoSeguimiento" | "historial" | "createdAt"
+>;

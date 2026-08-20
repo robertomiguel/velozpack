@@ -1,6 +1,9 @@
+export { authApi, inicioDeSesion } from "./auth";
 export { ApiError } from "./client";
 export { clientesApi } from "./clientes";
 export { empleadosApi } from "./empleados";
+export { enviosDeCliente, portalApi } from "./portal";
+export type { PedidoCliente, SeguimientoPublico } from "./portal";
 export { recorridosApi } from "./recorridos";
 export type { OpcionesRecorrido } from "./recorridos";
 export { tarifasApi } from "./tarifas";

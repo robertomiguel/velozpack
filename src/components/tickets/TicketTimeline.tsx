@@ -2,7 +2,13 @@ import { formatFechaHora } from "@/lib/format";
 import { ESTADOS_TICKET } from "@/types";
 import type { EventoTicket } from "@/types";
 
-export function TicketTimeline({ historial }: { historial: EventoTicket[] }) {
+interface Props {
+  historial: EventoTicket[];
+  /** En el portal del cliente no se muestra quién de la empresa hizo el cambio. */
+  conUsuario?: boolean;
+}
+
+export function TicketTimeline({ historial, conUsuario = true }: Props) {
   if (!historial.length) {
     return <p className="text-sm text-slate-500">Sin movimientos registrados.</p>;
   }
@@ -21,7 +27,8 @@ export function TicketTimeline({ historial }: { historial: EventoTicket[] }) {
               evento.estado}
           </p>
           <p className="text-xs text-slate-500">
-            {formatFechaHora(evento.fecha)} · {evento.usuario}
+            {formatFechaHora(evento.fecha)}
+            {conUsuario ? ` · ${evento.usuario}` : ""}
           </p>
           {evento.nota && (
             <p className="mt-0.5 text-xs text-slate-600">{evento.nota}</p>

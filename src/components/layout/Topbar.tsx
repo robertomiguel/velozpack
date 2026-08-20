@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { BotonSalir } from "@/components/auth/BotonSalir";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { iniciales } from "@/lib/format";
 import { useAppStore } from "@/store/useAppStore";
+import { ROLES_USUARIO } from "@/types";
 
 interface Props {
   onAbrirMenu: () => void;
@@ -12,7 +14,7 @@ interface Props {
 
 export function Topbar({ onAbrirMenu }: Props) {
   const router = useRouter();
-  const usuario = useAppStore((state) => state.usuarioActual);
+  const sesion = useAppStore((state) => state.sesion);
   const restaurarDemo = useAppStore((state) => state.restaurarDemo);
   const abrirAltaEnvio = useAppStore((state) => state.abrirAltaEnvio);
   const notificar = useAppStore((state) => state.notificar);
@@ -54,13 +56,18 @@ export function Topbar({ onAbrirMenu }: Props) {
         </Button>
 
         <div className="ml-2 flex items-center gap-2 border-l border-slate-200 pl-3">
-          <span className="flex size-8 items-center justify-center rounded-full bg-slate-800 text-xs font-semibold text-white">
-            {iniciales(usuario)}
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-semibold text-white">
+            {iniciales(sesion?.nombre ?? "")}
           </span>
           <div className="hidden leading-tight sm:block">
-            <p className="text-xs font-medium text-slate-800">{usuario}</p>
-            <p className="text-[11px] text-slate-400">Administración</p>
+            <p className="text-xs font-medium text-slate-800">{sesion?.nombre}</p>
+            <p className="text-[11px] text-slate-400">
+              {ROLES_USUARIO.find((r) => r.value === sesion?.rol)?.label}
+            </p>
           </div>
+          <BotonSalir className="rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100">
+            Salir
+          </BotonSalir>
         </div>
       </div>
     </header>

@@ -4,11 +4,20 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { PrioridadBadge } from "@/components/tickets/PrioridadBadge";
 import { formatDuracion, formatHora, formatKm, formatUbicacion } from "@/lib/format";
-import type { ParadaRuteada } from "@/types";
+import { ETIQUETA_PARADA } from "@/types";
+import type { ColorBadge } from "@/components/ui/Badge";
+import type { ParadaRuteada, TipoParada } from "@/types";
 
-const TONO_ORDEN: Record<ParadaRuteada["tipo"], string> = {
+const TONO_ORDEN: Record<TipoParada, string> = {
   retiro: "bg-blue-600",
   entrega: "bg-marca-600",
+  retorno: "bg-violet-600",
+};
+
+const COLOR_BADGE: Record<TipoParada, ColorBadge> = {
+  retiro: "azul",
+  entrega: "marca",
+  retorno: "violeta",
 };
 
 /** La hoja de ruta propiamente dicha: qué hace el cadete y en qué orden. */
@@ -25,8 +34,8 @@ export function ListaParadas({ paradas }: { paradas: ParadaRuteada[] }) {
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge color={parada.tipo === "retiro" ? "azul" : "violeta"}>
-                {parada.tipo === "retiro" ? "Retiro" : "Entrega"}
+              <Badge color={COLOR_BADGE[parada.tipo]}>
+                {ETIQUETA_PARADA[parada.tipo]}
               </Badge>
               <Link
                 href={`/tickets/${parada.ticketId}`}

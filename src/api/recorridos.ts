@@ -7,7 +7,7 @@ import {
   ticketsSinUbicar,
 } from "@/lib/optimizadorRecorrido";
 import { calcularMatriz, calcularRuta } from "@/lib/ruteo";
-import { enviosAbiertosDeCadete } from "@/store/selectors";
+import { tareasDeCadete } from "@/store/selectors";
 import type { ID, ModoOptimizacion, Recorrido, Ticket, Ubicacion } from "@/types";
 import { ApiError, estado } from "./client";
 
@@ -74,7 +74,7 @@ export const recorridosApi = {
     const cadete = empleados.find((e) => e.id === cadeteId);
     if (!cadete || cadete.rol !== "cadete") throw new ApiError("Elegí un cadete.");
 
-    const propios: Ticket[] = enviosAbiertosDeCadete(tickets, cadeteId);
+    const propios: Ticket[] = tareasDeCadete(tickets, cadeteId);
     if (!propios.length) throw new ApiError("El cadete no tiene envíos en curso.");
 
     const paradas = armarParadas(propios, clientes);

@@ -1,4 +1,4 @@
-import { ESTADOS_ABIERTOS, PESO_PRIORIDAD } from "@/types";
+import { ESTADOS_ABIERTOS, PESO_PRIORIDAD, retornoPendiente } from "@/types";
 import type {
   Cliente,
   ModoOptimizacion,
@@ -40,7 +40,9 @@ export function armarParadas(tickets: Ticket[], clientes: Cliente[]): Parada[] {
   const paradas: Parada[] = [];
 
   for (const ticket of tickets) {
-    if (!ESTADOS_ABIERTOS.includes(ticket.estado)) continue;
+    const abierto = ESTADOS_ABIERTOS.includes(ticket.estado);
+    const conRetorno = retornoPendiente(ticket);
+    if (!abierto && !conRetorno) continue;
 
     const cliente = clientes.find((c) => c.id === ticket.clienteId);
     const comunes = {
@@ -57,7 +59,7 @@ export function armarParadas(tickets: Ticket[], clientes: Cliente[]): Parada[] {
     const origen = coordenadaDe(ticket.origen);
     const destino = coordenadaDe(ticket.destino);
 
-    if (!yaRetirado && origen) {
+    if (abierto && !yaRetirado && origen) {
       paradas.push({
         ...comunes,
         id: `${ticket.id}:retiro`,
@@ -67,7 +69,7 @@ export function armarParadas(tickets: Ticket[], clientes: Cliente[]): Parada[] {
         comprometidoEn: ticket.fechaRetiro,
       });
     }
-    if (destino) {
+    if (abierto && destino) {
       paradas.push({
         ...comunes,
         id: `${ticket.id}:entrega`,
@@ -77,6 +79,16 @@ export function armarParadas(tickets: Ticket[], clientes: Cliente[]): Parada[] {
         comprometidoEn: ticket.fechaEntregaEstimada,
       });
     }
+    // El retorno vuelve al origen: es una parada más del recorrido, no un trámite aparte.
+    if (conRetorno && origen) {
+      paradas.push({
+        ...comunes,
+        id: `${ticket.id}:retorno`,
+        tipo: "retorno",
+        ubicacion: ticket.origen,
+        coordenada: origen,
+      });
+    }
   }
 
   return paradas;
@@ -84,14 +96,19 @@ export function armarParadas(tickets: Ticket[], clientes: Cliente[]): Parada[] {
 
 /** Envíos abiertos a los que les falta ubicar el retiro o la entrega. */
 export function ticketsSinUbicar(tickets: Ticket[]): Ticket[] {
-  return tickets.filter(
-    (ticket) =>
-      ESTADOS_ABIERTOS.includes(ticket.estado) &&
-      (!coordenadaDe(ticket.destino) ||
-        (ticket.estado !== "retirado" &&
-          ticket.estado !== "en_transito" &&
-          !coordenadaDe(ticket.origen))),
-  );
+  return tickets.filter((ticket) => {
+    const abierto = ESTADOS_ABIERTOS.includes(ticket.estado);
+    const conRetorno = retornoPendiente(ticket);
+    if (!abierto && !conRetorno) return false;
+
+    const faltaOrigen = !coordenadaDe(ticket.origen);
+    const faltaDestino = !coordenadaDe(ticket.destino);
+    const yaRetirado = ticket.estado === "retirado" || ticket.estado === "en_transito";
+
+    if (conRetorno && faltaOrigen) return true;
+    if (!abierto) return false;
+    return faltaDestino || (!yaRetirado && faltaOrigen);
+  });
 }
 
 /**
@@ -162,20 +179,31 @@ export function optimizarRecorrido(
   const peso = (parada: Parada) =>
     modo === "distancia" ? 1 : PESO_PRIORIDAD[parada.prioridad];
 
-  /** Posición del retiro de cada envío dentro de `paradas`. */
-  const retiroDe = new Map<string, number>();
-  paradas.forEach((parada, indice) => {
-    if (parada.tipo === "retiro") retiroDe.set(parada.ticketId, indice);
-  });
+  const posicionPorId = new Map<string, number>();
+  paradas.forEach((parada, indice) => posicionPorId.set(parada.id, indice));
+
+  /**
+   * Parada que tiene que ir antes que ésta: no se entrega lo que no se retiró, ni
+   * se vuelve al origen antes de haber pasado por la entrega.
+   */
+  const dependencia = (indice: number): number | undefined => {
+    const parada = paradas[indice];
+    if (parada.tipo === "entrega") return posicionPorId.get(`${parada.ticketId}:retiro`);
+    if (parada.tipo === "retorno") {
+      return (
+        posicionPorId.get(`${parada.ticketId}:entrega`) ??
+        posicionPorId.get(`${parada.ticketId}:retiro`)
+      );
+    }
+    return undefined;
+  };
 
   const factible = (secuencia: number[]) => {
     const posicion = new Map<number, number>();
     secuencia.forEach((indice, orden) => posicion.set(indice, orden));
     return secuencia.every((indice, orden) => {
-      const parada = paradas[indice];
-      if (parada.tipo !== "entrega") return true;
-      const retiro = retiroDe.get(parada.ticketId);
-      return retiro === undefined || (posicion.get(retiro) ?? -1) < orden;
+      const previa = dependencia(indice);
+      return previa === undefined || (posicion.get(previa) ?? -1) < orden;
     });
   };
 
@@ -225,11 +253,10 @@ export function optimizarRecorrido(
       let mejorCosto = Number.POSITIVE_INFINITY;
 
       for (const indice of pendientes) {
+        const previa = dependencia(indice);
+        if (previa !== undefined && pendientes.has(previa)) continue;
+
         const parada = paradas[indice];
-        const retiro = retiroDe.get(parada.ticketId);
-        if (parada.tipo === "entrega" && retiro !== undefined && pendientes.has(retiro)) {
-          continue;
-        }
         const candidato = matriz.duracionesMin[actual][indice + 1] / peso(parada);
         if (candidato < mejorCosto) {
           mejorCosto = candidato;

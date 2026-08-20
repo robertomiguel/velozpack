@@ -4,6 +4,7 @@ import { ESTADOS_TICKET } from "@/types";
 import type { EstadoTicket } from "@/types";
 
 const COLORES: Record<EstadoTicket, ColorBadge> = {
+  a_confirmar: "marca",
   pendiente: "gris",
   asignado: "azul",
   retirado: "violeta",

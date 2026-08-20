@@ -5,7 +5,7 @@ import type { Marcador, ParLngLat } from "@/lib/maplibre";
 import type { Coordenada } from "@/types";
 import { useMapa } from "./useMapa";
 
-export type TonoPunto = "marca" | "azul" | "slate" | "rojo";
+export type TonoPunto = "marca" | "azul" | "slate" | "rojo" | "violeta";
 
 export interface PuntoMapa {
   id: string;
@@ -21,6 +21,7 @@ const TONOS: Record<TonoPunto, string> = {
   azul: "bg-blue-600 ring-blue-200",
   slate: "bg-slate-700 ring-slate-200",
   rojo: "bg-red-600 ring-red-200",
+  violeta: "bg-violet-600 ring-violet-200",
 };
 
 const FUENTE = "recorrido";

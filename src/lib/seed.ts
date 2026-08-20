@@ -5,6 +5,7 @@ import type {
   Ticket,
   TipoVehiculo,
   Ubicacion,
+  Usuario,
 } from "@/types";
 import { calcularCosto } from "./tarifas";
 
@@ -222,6 +223,83 @@ export const EMPLEADOS_SEED: Empleado[] = [
   },
 ];
 
+
+/**
+ * Usuarios de demostración: el nombre de ingreso y la contraseña son iguales
+ * (`admin`/`admin`, `cadete`/`cadete`, …) para poder probar cada rol sin buscar
+ * credenciales. Ver la nota de `Usuario.clave`.
+ */
+function demo(usuario: string) {
+  return { usuario, clave: usuario, activo: true };
+}
+
+export const USUARIOS_SEED: Usuario[] = [
+  {
+    id: "usr_001",
+    ...demo("admin"),
+    email: "hernan.peralta@cadeteria.com",
+    nombre: "Hernán Peralta",
+    rol: "admin",
+    empleadoId: "emp_005",
+  },
+  {
+    id: "usr_002",
+    ...demo("operador"),
+    email: "carolina.ferreyra@cadeteria.com",
+    nombre: "Carolina Ferreyra",
+    rol: "operador",
+    empleadoId: "emp_004",
+  },
+  {
+    id: "usr_003",
+    ...demo("cadete"),
+    email: "martin.gomez@cadeteria.com",
+    nombre: "Martín Gómez",
+    rol: "cadete",
+    empleadoId: "emp_001",
+  },
+  {
+    id: "usr_004",
+    ...demo("cadete2"),
+    email: "sofia.ramirez@cadeteria.com",
+    nombre: "Sofía Ramírez",
+    rol: "cadete",
+    empleadoId: "emp_002",
+  },
+  {
+    id: "usr_005",
+    ...demo("cadete3"),
+    email: "diego.sosa@cadeteria.com",
+    nombre: "Diego Sosa",
+    rol: "cadete",
+    empleadoId: "emp_003",
+  },
+  {
+    id: "usr_006",
+    ...demo("cliente"),
+    email: "mesa@alvarezabogados.com",
+    nombre: "Álvarez Abogados",
+    rol: "cliente",
+    clienteId: "cli_001",
+  },
+  {
+    id: "usr_007",
+    ...demo("cliente2"),
+    email: "compras@farmaciadelpuerto.com.ar",
+    nombre: "Farmacia Del Puerto",
+    rol: "cliente",
+    clienteId: "cli_002",
+  },
+  {
+    id: "usr_008",
+    ...demo("cliente3"),
+    email: "andrea.vera@gmail.com",
+    nombre: "Andrea Vera",
+    rol: "cliente",
+    clienteId: "cli_004",
+  },
+];
+
 export const CLIENTES_SEED: Cliente[] = [
   {
     id: "cli_001",
@@ -434,6 +512,7 @@ interface TicketSeed {
   formaPago: Ticket["formaPago"];
   receptorNombre?: string;
   motivoNoEntrega?: string;
+  retornoConfirmado?: string;
 }
 
 const TICKETS_BASE: TicketSeed[] = [
@@ -459,6 +538,8 @@ const TICKETS_BASE: TicketSeed[] = [
     descripcion: "Cédula judicial con cargo.",
     formaPago: "cuenta_corriente",
     receptorNombre: "R. Britos",
+    // Envío viejo ya cerrado: el retorno se cumplió el mismo día.
+    retornoConfirmado: diasDesdeHoy(-2, 13),
   },
   {
     id: "tic_002",
@@ -711,12 +792,78 @@ const TICKETS_BASE: TicketSeed[] = [
     descripcion: "Reposición de mostrador.",
     formaPago: "cuenta_corriente",
   },
+  {
+    id: "tic_014",
+    numero: "ENV-1014",
+    clienteId: "cli_001",
+    tipoServicio: "express",
+    zona: "caba",
+    estado: "a_confirmar",
+    prioridad: "alta",
+    origen: ubicacion({ calle: "Lavalle", numero: "1290", piso: "4", localidad: "CABA", contacto: "Mariana Álvarez", lat: -34.6031, lng: -58.3855 }),
+    destino: ubicacion({ calle: "Av. Corrientes", numero: "1500", localidad: "CABA", contacto: "Estudio Bianchi", lat: -34.6036, lng: -58.3843 }),
+    fechaRetiro: diasDesdeHoy(1, 9),
+    fechaEntregaEstimada: diasDesdeHoy(1, 11),
+    bultos: 1,
+    pesoKg: 0.5,
+    distanciaKm: 1.4,
+    valorDeclarado: 0,
+    requiereRetorno: false,
+    descripcion: "Cédula para diligenciar.",
+    formaPago: "cuenta_corriente",
+  },
+  {
+    id: "tic_015",
+    numero: "ENV-1015",
+    clienteId: "cli_002",
+    tipoServicio: "normal",
+    zona: "caba",
+    estado: "a_confirmar",
+    prioridad: "normal",
+    origen: ubicacion({ calle: "Av. Alicia M. de Justo", numero: "1050", localidad: "CABA", lat: -34.6108, lng: -58.3646 }),
+    destino: ubicacion({ calle: "Av. Rivadavia", numero: "3400", localidad: "CABA", contacto: "Farmacia Almagro", lat: -34.6099, lng: -58.4165 }),
+    fechaRetiro: diasDesdeHoy(1, 15),
+    bultos: 3,
+    pesoKg: 4.5,
+    distanciaKm: 5.6,
+    valorDeclarado: 70000,
+    requiereRetorno: false,
+    descripcion: "Reposición semanal.",
+    formaPago: "cuenta_corriente",
+  },
 ];
+
+const ALFABETO_DEMO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/**
+ * Código de seguimiento estable para el juego de datos: el mismo envío conserva
+ * su código entre "Restaurar demo". Los envíos que se crean de verdad usan
+ * `createCodigoSeguimiento`, que sí es aleatorio.
+ */
+function codigoDemo(id: string): string {
+  // FNV-1a para arrancar y xorshift entre dígito y dígito: sin la segunda parte,
+  // ids correlativos (tic_001, tic_002…) producen códigos casi iguales.
+  let x = 2166136261;
+  for (const caracter of id) {
+    x = (Math.imul(x ^ caracter.charCodeAt(0), 16777619) >>> 0);
+  }
+
+  let cuerpo = "";
+  for (let i = 0; i < 8; i += 1) {
+    x = ((x ^ (x << 13)) >>> 0);
+    x = ((x ^ (x >>> 17)) >>> 0);
+    x = ((x ^ (x << 5)) >>> 0);
+    cuerpo += ALFABETO_DEMO[x % ALFABETO_DEMO.length];
+  }
+  return `VP-${cuerpo}`;
+}
 
 /** Reconstruye el historial de estados coherente con el estado final del envío. */
 function historialDe(ticket: TicketSeed) {
   const secuencia: Ticket["estado"][] = (() => {
     switch (ticket.estado) {
+      case "a_confirmar":
+        return ["a_confirmar"];
       case "pendiente":
         return ["pendiente"];
       case "asignado":
@@ -767,6 +914,7 @@ export function ticketsSeed(): Ticket[] {
 
     return {
       ...base,
+      codigoSeguimiento: codigoDemo(base.id),
       costo,
       historial: historialDe(base),
       createdAt: base.fechaRetiro,
@@ -775,4 +923,4 @@ export function ticketsSeed(): Ticket[] {
   });
 }
 
-export const PROXIMO_NUMERO_SEED = 1014;
+export const PROXIMO_NUMERO_SEED = 1016;

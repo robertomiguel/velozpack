@@ -31,6 +31,7 @@ export function DashboardScreen() {
 
   const deHoy = tickets.filter((t) => esMismoDia(t.fechaRetiro));
   const sinAsignar = tickets.filter((t) => t.estado === "pendiente");
+  const aConfirmar = tickets.filter((t) => t.estado === "a_confirmar");
   const cadetesActivosCount = empleados.filter(
     (e) => e.rol === "cadete" && e.estado === "activo",
   ).length;
@@ -49,13 +50,24 @@ export function DashboardScreen() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
           etiqueta="Envíos de hoy"
           valor={String(resumen.enviosHoy)}
           detalle={`${resumen.abiertos} en curso en total`}
           acento="marca"
           icono={<Icon nombre="envios" />}
+        />
+        <StatCard
+          etiqueta="A confirmar"
+          valor={String(resumen.aConfirmar)}
+          detalle={
+            resumen.aConfirmar
+              ? "Pedidos del portal esperando"
+              : "Sin pedidos pendientes de revisión"
+          }
+          acento={resumen.aConfirmar ? "marca" : "slate"}
+          icono={<Icon nombre="clientes" />}
         />
         <StatCard
           etiqueta="Sin asignar"
@@ -95,6 +107,16 @@ export function DashboardScreen() {
       </div>
 
       <div className="mt-4 grid gap-4">
+        {aConfirmar.length > 0 && (
+          <Card
+            titulo="Pedidos a confirmar"
+            descripcion="Cargados por clientes desde el portal: revisá zona y precio antes de aprobarlos"
+            sinPadding
+          >
+            <TicketsTable tickets={aConfirmar} />
+          </Card>
+        )}
+
         <Card
           titulo="Operación de hoy"
           descripcion="Envíos con retiro programado para hoy"
