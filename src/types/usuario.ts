@@ -14,8 +14,8 @@ export const ROLES_BACKOFFICE: RolUsuario[] = ["admin", "operador"];
 
 /** A dónde va cada rol al ingresar. */
 export const INICIO_POR_ROL: Record<RolUsuario, string> = {
-  admin: "/",
-  operador: "/",
+  admin: "/panel",
+  operador: "/panel",
   cadete: "/cadete",
   cliente: "/portal",
 };

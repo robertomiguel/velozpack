@@ -51,8 +51,13 @@ export function MapaRuta({ puntos, geometria, className = "h-96" }: Props) {
   });
   const marcadores = useRef<Marcador[]>([]);
 
+  /**
+   * Marcadores y encuadre. No dependen de que el estilo haya terminado de
+   * cargar — son nodos del DOM posicionados por proyección — así que el pin se
+   * ve aunque los tiles estén lentos o no lleguen nunca.
+   */
   useEffect(() => {
-    if (!mapa || !gl || !listo) return;
+    if (!mapa || !gl) return;
 
     marcadores.current.forEach((marcador) => marcador.remove());
     marcadores.current = puntos.map((punto) =>
@@ -60,6 +65,19 @@ export function MapaRuta({ puntos, geometria, className = "h-96" }: Props) {
         .setLngLat([punto.coordenada.lng, punto.coordenada.lat])
         .addTo(mapa),
     );
+
+    const limites = new gl.LngLatBounds();
+    (geometria ?? []).forEach((par) => limites.extend(par));
+    puntos.forEach((punto) => limites.extend([punto.coordenada.lng, punto.coordenada.lat]));
+    if (!limites.isEmpty()) {
+      // Sin estilo cargado todavía no hay nada que animar: se salta la transición.
+      mapa.fitBounds(limites, { padding: 56, maxZoom: 15, duration: listo ? 500 : 0 });
+    }
+  }, [mapa, gl, listo, puntos, geometria]);
+
+  // La polilínea es una capa del estilo: esa sí hay que esperarla.
+  useEffect(() => {
+    if (!mapa || !listo) return;
 
     const trazo = {
       type: "Feature",
@@ -69,31 +87,24 @@ export function MapaRuta({ puntos, geometria, className = "h-96" }: Props) {
     const fuente = mapa.getSource(FUENTE);
     if (fuente) {
       fuente.setData(trazo);
-    } else {
-      mapa.addSource(FUENTE, { type: "geojson", data: trazo });
-      mapa.addLayer({
-        id: CAPA_BORDE,
-        type: "line",
-        source: FUENTE,
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.9 },
-      });
-      mapa.addLayer({
-        id: CAPA_LINEA,
-        type: "line",
-        source: FUENTE,
-        layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#ea3f06", "line-width": 4 },
-      });
+      return;
     }
-
-    const limites = new gl.LngLatBounds();
-    (geometria ?? []).forEach((par) => limites.extend(par));
-    puntos.forEach((punto) => limites.extend([punto.coordenada.lng, punto.coordenada.lat]));
-    if (!limites.isEmpty()) {
-      mapa.fitBounds(limites, { padding: 56, maxZoom: 15, duration: 500 });
-    }
-  }, [mapa, gl, listo, puntos, geometria]);
+    mapa.addSource(FUENTE, { type: "geojson", data: trazo });
+    mapa.addLayer({
+      id: CAPA_BORDE,
+      type: "line",
+      source: FUENTE,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#ffffff", "line-width": 7, "line-opacity": 0.9 },
+    });
+    mapa.addLayer({
+      id: CAPA_LINEA,
+      type: "line",
+      source: FUENTE,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#ea3f06", "line-width": 4 },
+    });
+  }, [mapa, listo, geometria]);
 
   useEffect(() => () => {
     marcadores.current.forEach((marcador) => marcador.remove());

@@ -1,3 +1,4 @@
+import { tieneCoordenadas } from "@/lib/geo";
 import type { Cliente, ClienteInput, ID } from "@/types";
 import { ApiError, ejecutar, estado } from "./client";
 
@@ -12,6 +13,16 @@ function validar(input: ClienteInput, idActual?: ID) {
   if (duplicado) {
     throw new ApiError(
       `Ya existe un cliente con ese CUIT o código (${duplicado.codigo}).`,
+    );
+  }
+  // El domicilio del cliente es el origen por defecto de sus envíos: sin
+  // coordenadas no hay distancia real, ni zona, ni precio, ni hoja de ruta.
+  if (!input.direccion.calle.trim() || !input.direccion.localidad.trim()) {
+    throw new ApiError("Cargá el domicilio del cliente.");
+  }
+  if (!tieneCoordenadas(input.direccion)) {
+    throw new ApiError(
+      "Elegí el domicilio del buscador o ajustalo en el mapa: sin coordenadas no se puede tarifar un envío desde ahí.",
     );
   }
   if (input.condicionPago === "cuenta_corriente" && input.limiteCredito <= 0) {

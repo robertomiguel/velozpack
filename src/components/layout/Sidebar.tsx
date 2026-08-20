@@ -13,7 +13,7 @@ export function Sidebar({ abiertoEnMobile, onCerrar }: Props) {
   const pathname = usePathname();
 
   const esActivo = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+    pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <>

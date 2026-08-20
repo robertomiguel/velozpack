@@ -1,4 +1,9 @@
-import { ESTADOS_ABIERTOS, PESO_PRIORIDAD, retornoPendiente } from "@/types";
+import {
+  ESTADOS_ABIERTOS,
+  PESO_PRIORIDAD,
+  retornoPendiente,
+  ubicacionDeRetorno,
+} from "@/types";
 import type {
   Cliente,
   ModoOptimizacion,
@@ -79,14 +84,17 @@ export function armarParadas(tickets: Ticket[], clientes: Cliente[]): Parada[] {
         comprometidoEn: ticket.fechaEntregaEstimada,
       });
     }
-    // El retorno vuelve al origen: es una parada más del recorrido, no un trámite aparte.
-    if (conRetorno && origen) {
+    // El retorno es una parada más del recorrido, no un trámite aparte. Cae en el
+    // retiro salvo que el cliente haya pedido que vuelva a otra dirección.
+    const puntoRetorno = ubicacionDeRetorno(ticket);
+    const coordenadaRetorno = coordenadaDe(puntoRetorno);
+    if (conRetorno && coordenadaRetorno) {
       paradas.push({
         ...comunes,
         id: `${ticket.id}:retorno`,
         tipo: "retorno",
-        ubicacion: ticket.origen,
-        coordenada: origen,
+        ubicacion: puntoRetorno,
+        coordenada: coordenadaRetorno,
       });
     }
   }
@@ -105,7 +113,7 @@ export function ticketsSinUbicar(tickets: Ticket[]): Ticket[] {
     const faltaDestino = !coordenadaDe(ticket.destino);
     const yaRetirado = ticket.estado === "retirado" || ticket.estado === "en_transito";
 
-    if (conRetorno && faltaOrigen) return true;
+    if (conRetorno && !coordenadaDe(ubicacionDeRetorno(ticket))) return true;
     if (!abierto) return false;
     return faltaDestino || (!yaRetirado && faltaOrigen);
   });

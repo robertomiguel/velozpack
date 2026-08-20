@@ -11,10 +11,20 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { formatFechaHora, formatMoneda, formatNumero } from "@/lib/format";
+import {
+  formatFechaHora,
+  formatMoneda,
+  formatNumero,
+  formatUbicacion,
+} from "@/lib/format";
 import { nombreCliente } from "@/store/selectors";
 import { useAppStore } from "@/store/useAppStore";
-import { retornoPendiente, TIPOS_SERVICIO, TRANSICIONES_ESTADO } from "@/types";
+import {
+  retornoPendiente,
+  TIPOS_SERVICIO,
+  TRANSICIONES_ESTADO,
+  ubicacionDeRetorno,
+} from "@/types";
 import type { EstadoTicket } from "@/types";
 import { ConfirmarRetornoModal } from "./ConfirmarRetornoModal";
 
@@ -98,11 +108,17 @@ export function CadeteEnvioDetalle({ ticketId }: { ticketId: string }) {
       )}
 
       {conRetorno && (
-        <p className="rounded-lg bg-violet-50 px-3 py-2.5 text-sm text-violet-800 ring-1 ring-inset ring-violet-200">
-          {ticket.estado === "no_entregado"
-            ? "No se pudo entregar: la mercadería vuelve al domicilio de retiro."
-            : "Este envío tiene retorno: algo tiene que volver al domicilio de retiro."}
-        </p>
+        <div className="rounded-lg bg-violet-50 px-3 py-2.5 text-sm text-violet-800 ring-1 ring-inset ring-violet-200">
+          <p>
+            {ticket.estado === "no_entregado"
+              ? "No se pudo entregar: la mercadería vuelve."
+              : "Este envío tiene retorno: algo tiene que volver."}
+          </p>
+          <p className="mt-1 font-medium">
+            Volvé a {formatUbicacion(ubicacionDeRetorno(ticket))}
+            {!ticket.ubicacionRetorno && " (el domicilio de retiro)"}.
+          </p>
+        </div>
       )}
       {ticket.retornoConfirmado && (
         <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">

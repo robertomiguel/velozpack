@@ -10,6 +10,36 @@ export const TIPOS_SERVICIO: Opcion<TipoServicio>[] = [
   { value: "encomienda", label: "Encomienda" },
 ];
 
+/**
+ * Qué se está mandando, en los términos en los que lo piensa el cliente. Existe
+ * para no tener que preguntarle un peso que no conoce: cada opción trae el peso
+ * con el que se tarifa mientras nadie lo ponga en una balanza.
+ */
+export type TipoPaquete = "sobre" | "caja_chica" | "caja_grande" | "bulto";
+
+export interface OpcionPaquete extends Opcion<TipoPaquete> {
+  /** Ejemplo concreto: es lo que hace que el cliente elija sin dudar. */
+  detalle: string;
+  pesoKg: number;
+}
+
+export const TIPOS_PAQUETE: OpcionPaquete[] = [
+  { value: "sobre", label: "Sobre", detalle: "Documentación, llaves", pesoKg: 1 },
+  {
+    value: "caja_chica",
+    label: "Caja chica",
+    detalle: "Como una caja de zapatos",
+    pesoKg: 5,
+  },
+  { value: "caja_grande", label: "Caja grande", detalle: "Hasta 15 kg", pesoKg: 15 },
+  {
+    value: "bulto",
+    label: "Bulto pesado",
+    detalle: "Hasta 30 kg, va en utilitario",
+    pesoKg: 30,
+  },
+];
+
 export type EstadoTicket =
   | "a_confirmar"
   | "pendiente"
@@ -108,6 +138,10 @@ export interface Ticket {
   distanciaKm: number;
   valorDeclarado: number;
   requiereRetorno: boolean;
+  /** Dónde vuelve el retorno, cuando no es el domicilio de retiro. */
+  ubicacionRetorno?: Ubicacion;
+  /** Tamaño que declaró el cliente en el portal; de ahí sale el peso tarifado. */
+  tipoPaquete?: TipoPaquete;
   descripcion: string;
   formaPago: FormaPago;
   costo: CostoTicket;
@@ -133,6 +167,11 @@ export function retornoPendiente(ticket: Ticket): boolean {
   if (ticket.retornoConfirmado) return false;
   if (ticket.estado === "a_confirmar" || ticket.estado === "cancelado") return false;
   return ticket.requiereRetorno || ticket.estado === "no_entregado";
+}
+
+/** El retorno vuelve al retiro, salvo que el cliente haya pedido otra dirección. */
+export function ubicacionDeRetorno(ticket: Ticket): Ubicacion {
+  return ticket.ubicacionRetorno ?? ticket.origen;
 }
 
 export type TicketInput = Omit<

@@ -23,16 +23,18 @@ export function coordenadaDe(ubicacion?: Ubicacion): Coordenada | undefined {
     : undefined;
 }
 
-/** Texto de la dirección tal como lo espera un geocodificador. */
+/**
+ * Texto de la dirección tal como lo espera un geocodificador. En CABA la
+ * localidad y la provincia son la misma cosa, así que no se repite el tramo.
+ */
 export function textoDireccion(ubicacion: Ubicacion): string {
-  return [
+  const partes = [
     [ubicacion.calle, ubicacion.numero].filter(Boolean).join(" "),
     ubicacion.localidad,
     ubicacion.provincia,
     "Argentina",
-  ]
-    .filter(Boolean)
-    .join(", ");
+  ].filter(Boolean);
+  return [...new Set(partes)].join(", ");
 }
 
 /** Distancia en línea recta entre dos puntos. */

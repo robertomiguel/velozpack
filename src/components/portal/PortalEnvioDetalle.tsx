@@ -110,6 +110,9 @@ export function PortalEnvioDetalle({ ticketId }: { ticketId: string }) {
             ubicacion={ticket.destino}
             fecha={ticket.fechaEntregaReal ?? ticket.fechaEntregaEstimada}
           />
+          {ticket.ubicacionRetorno && (
+            <UbicacionResumen titulo="Retorno" ubicacion={ticket.ubicacionRetorno} />
+          )}
         </div>
       </Card>
 

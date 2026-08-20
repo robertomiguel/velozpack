@@ -60,8 +60,20 @@ export interface MapLibreGl {
 
 let promesa: Promise<MapLibreGl> | null = null;
 
+/**
+ * Aplica la hoja de estilos de MapLibre. Sin ella los marcadores pierden su
+ * `position: absolute`, caen en flujo debajo del canvas y el contenedor los
+ * recorta: el mapa se ve, el pin no.
+ *
+ * El selector exige `rel="stylesheet"` a propósito. Un `<link rel="preload">`
+ * con el mismo href descarga el archivo pero no lo aplica, así que si contara
+ * como hoja puesta nos quedaríamos sin estilos.
+ */
 function agregarHoja() {
-  if (document.querySelector(`link[href="${MAPLIBRE_CSS_URL}"]`)) return;
+  const puesta = document.querySelector(
+    `link[rel="stylesheet"][href="${MAPLIBRE_CSS_URL}"]`,
+  );
+  if (puesta) return;
   const hoja = document.createElement("link");
   hoja.rel = "stylesheet";
   hoja.href = MAPLIBRE_CSS_URL;

@@ -49,17 +49,17 @@ export function SeguimientoScreen({ codigo }: Props) {
   const envio = estado.tipo === "encontrado" ? estado.envio : null;
 
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-8">
+    <main className="min-h-[calc(100vh-4rem)] bg-slate-100 px-4 py-10">
       <div className="mx-auto w-full max-w-lg space-y-5">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-lg bg-marca-600 text-sm font-bold text-white">
-            VP
-          </span>
-          <span className="leading-tight">
-            <span className="block text-sm font-semibold text-slate-900">VelozPack</span>
-            <span className="block text-xs text-slate-500">Seguimiento de envíos</span>
-          </span>
-        </Link>
+        <div>
+          <h1 className="tipo-titulo text-3xl font-extrabold text-slate-900">
+            Seguimiento de envíos
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Escribí el código que figura en tu comprobante. No hace falta
+            ingresar.
+          </p>
+        </div>
 
         <form
           onSubmit={(evento) => {

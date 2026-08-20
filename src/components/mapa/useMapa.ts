@@ -31,6 +31,7 @@ interface EstadoMapa {
 export function useMapa({ centro, zoom = 12, interactivo = true }: Opciones = {}): EstadoMapa {
   const contenedor = useRef<HTMLDivElement>(null);
   const inicial = useRef({ centro: centro ?? CENTRO_DEFECTO, zoom, interactivo });
+  const cargado = useRef(false);
 
   const [mapa, setMapa] = useState<Mapa | null>(null);
   const [gl, setGl] = useState<MapLibreGl | null>(null);
@@ -59,7 +60,17 @@ export function useMapa({ centro, zoom = 12, interactivo = true }: Opciones = {}
           instancia.addControl(new libreria.NavigationControl({ showCompass: false }), "top-right");
         }
         instancia.once("load", () => {
-          if (vivo) setListo(true);
+          if (!vivo) return;
+          cargado.current = true;
+          setListo(true);
+          setError(null);
+        });
+        // Un error antes del `load` es el estilo o los tiles que no llegan. Los
+        // errores posteriores son de un tile suelto y no valen un aviso.
+        instancia.on("error", () => {
+          if (vivo && !cargado.current) {
+            setError("No se pudieron cargar los mapas. Revisá la conexión.");
+          }
         });
 
         setGl(libreria);

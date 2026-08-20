@@ -40,16 +40,16 @@ export function IngresoScreen() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col justify-center bg-slate-100 px-4 py-10">
+    <main className="flex min-h-[calc(100vh-4rem)] flex-col justify-center bg-slate-100 px-4 py-10">
       <div className="mx-auto w-full max-w-sm">
-        <div className="mb-6 flex items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-xl bg-marca-600 text-base font-bold text-white">
-            VP
-          </span>
-          <div className="leading-tight">
-            <p className="text-lg font-semibold text-slate-900">VelozPack</p>
-            <p className="text-sm text-slate-500">Gestión de cadetería</p>
-          </div>
+        <div className="mb-6">
+          <h1 className="tipo-titulo text-3xl font-extrabold text-slate-900">
+            Ingresar
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-500">
+            Entrá con tu usuario o con tu correo. Cada rol abre su propia
+            pantalla.
+          </p>
         </div>
 
         <form

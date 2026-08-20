@@ -5,18 +5,12 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { CENTRO_DEFECTO, coordenadaDe, formatCoordenada, textoDireccion } from "@/lib/geo";
-import {
-  aplicarDireccion,
-  buscarDirecciones,
-  direccionDeCoordenada,
-} from "@/lib/geocoding";
+import { aplicarDireccion, direccionDeCoordenada } from "@/lib/geocoding";
 import type { DireccionGeocodificada, SugerenciaDireccion } from "@/lib/geocoding";
 import type { Marcador } from "@/lib/maplibre";
 import type { Coordenada, Ubicacion } from "@/types";
+import { useBuscadorDirecciones } from "./useBuscadorDirecciones";
 import { useMapa } from "./useMapa";
-
-const ESPERA_TIPEO_MS = 350;
-const MINIMO_BUSQUEDA = 3;
 
 interface Props {
   titulo: string;
@@ -38,15 +32,17 @@ export function SelectorUbicacionModal({ titulo, valor, onAceptar, onCerrar }: P
 
   const [texto, setTexto] = useState(() => (valor.calle ? sinPais(valor) : ""));
   const [listaAbierta, setListaAbierta] = useState(false);
-  const [resultado, setResultado] = useState<{
-    consulta: string;
-    sugerencias: SugerenciaDireccion[];
-  } | null>(null);
 
   const [coordenada, setCoordenada] = useState<Coordenada>(inicial);
   const [direccion, setDireccion] = useState<DireccionGeocodificada | null>(null);
   const [aResolver, setAResolver] = useState<Coordenada | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  /** Lo que falló al resolver el punto del mapa; el buscador avisa por su cuenta. */
+  const [avisoPunto, setAvisoPunto] = useState<string | null>(null);
+
+  const { buscando, sugerencias, aviso: avisoBusqueda } = useBuscadorDirecciones(texto, {
+    cerca: inicial,
+    activo: listaAbierta,
+  });
 
   const { contenedor, mapa, gl, listo, error } = useMapa({
     centro: inicial,
@@ -54,41 +50,11 @@ export function SelectorUbicacionModal({ titulo, valor, onAceptar, onCerrar }: P
   });
   const marcador = useRef<Marcador | null>(null);
 
-  const consulta = texto.trim();
-  const resuelta = resultado?.consulta === consulta;
-  const buscando = listaAbierta && consulta.length >= MINIMO_BUSQUEDA && !resuelta;
-  const sugerencias = listaAbierta && resuelta ? resultado.sugerencias : [];
-
   /** Punto elegido sobre el mapa: se mueve el pin y se resuelve la calle. */
   const marcarEnElMapa = useCallback((punto: Coordenada) => {
     setCoordenada(punto);
     setAResolver(punto);
   }, []);
-
-  // Autocompletado por texto.
-  useEffect(() => {
-    if (consulta.length < MINIMO_BUSQUEDA) return;
-
-    const control = new AbortController();
-    const cronometro = setTimeout(() => {
-      buscarDirecciones(consulta, { cerca: inicial, signal: control.signal })
-        .then((sugeridas) => {
-          if (control.signal.aborted) return;
-          setResultado({ consulta, sugerencias: sugeridas });
-          setAviso(sugeridas.length ? null : "Sin resultados para esa búsqueda.");
-        })
-        .catch((problema: unknown) => {
-          if (control.signal.aborted) return;
-          setResultado({ consulta, sugerencias: [] });
-          setAviso(problema instanceof Error ? problema.message : "Falló la búsqueda.");
-        });
-    }, ESPERA_TIPEO_MS);
-
-    return () => {
-      clearTimeout(cronometro);
-      control.abort();
-    };
-  }, [consulta, inicial]);
 
   // Dirección del punto marcado sobre el mapa.
   useEffect(() => {
@@ -99,20 +65,21 @@ export function SelectorUbicacionModal({ titulo, valor, onAceptar, onCerrar }: P
       .then((encontrada) => {
         if (control.signal.aborted) return;
         setDireccion(encontrada ?? null);
-        setAviso(encontrada ? null : "No se pudo resolver la calle de ese punto.");
+        setAvisoPunto(encontrada ? null : "No se pudo resolver la calle de ese punto.");
       })
       .catch(() => {
         if (!control.signal.aborted) {
-          setAviso("No se pudo resolver la calle de ese punto.");
+          setAvisoPunto("No se pudo resolver la calle de ese punto.");
         }
       });
 
     return () => control.abort();
   }, [aResolver]);
 
-  // Pin arrastrable + clic sobre el mapa.
+  // Pin arrastrable + clic sobre el mapa. Como el marcador es un nodo del DOM,
+  // no hace falta esperar al estilo: se ve aunque los tiles vayan lentos.
   useEffect(() => {
-    if (!mapa || !gl || !listo) return;
+    if (!mapa || !gl) return;
 
     const pin = new gl.Marker({ draggable: true, color: "#ea3f06" })
       .setLngLat([inicial.lng, inicial.lat])
@@ -131,7 +98,7 @@ export function SelectorUbicacionModal({ titulo, valor, onAceptar, onCerrar }: P
       pin.remove();
       marcador.current = null;
     };
-  }, [mapa, gl, listo, inicial, marcarEnElMapa]);
+  }, [mapa, gl, inicial, marcarEnElMapa]);
 
   // El pin sigue al punto elegido, venga del mapa o del buscador.
   useEffect(() => {
@@ -148,7 +115,7 @@ export function SelectorUbicacionModal({ titulo, valor, onAceptar, onCerrar }: P
     setDireccion(sugerencia);
     setCoordenada(sugerencia.coordenada);
     setListaAbierta(false);
-    setAviso(null);
+    setAvisoPunto(null);
   };
 
   const confirmar = () => {
@@ -233,7 +200,9 @@ export function SelectorUbicacionModal({ titulo, valor, onAceptar, onCerrar }: P
           </p>
         </div>
 
-        {aviso && <p className="text-xs text-amber-700">{aviso}</p>}
+        {(avisoPunto ?? avisoBusqueda) && (
+          <p className="text-xs text-amber-700">{avisoPunto ?? avisoBusqueda}</p>
+        )}
       </div>
     </Modal>
   );

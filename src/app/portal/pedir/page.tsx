@@ -1,4 +1,4 @@
-import { PortalPedido } from "@/components/portal/PortalPedido";
+import { PortalPedido } from "@/components/portal/pedido/PortalPedido";
 
 export const metadata = { title: "Pedir un envío · VelozPack" };
 

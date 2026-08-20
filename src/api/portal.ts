@@ -7,6 +7,7 @@ import type {
   ID,
   Prioridad,
   Ticket,
+  TipoPaquete,
   TipoServicio,
   Ubicacion,
 } from "@/types";
@@ -24,6 +25,9 @@ export interface PedidoCliente {
   distanciaKm: number;
   valorDeclarado: number;
   requiereRetorno: boolean;
+  /** Solo cuando el retorno no vuelve al domicilio de retiro. */
+  ubicacionRetorno?: Ubicacion;
+  tipoPaquete?: TipoPaquete;
   descripcion: string;
   observaciones?: string;
 }
@@ -63,6 +67,13 @@ function validar(pedido: PedidoCliente) {
   }
   if (!pedido.destino.calle || !pedido.destino.localidad) {
     throw new ApiError("Completá la dirección de entrega.");
+  }
+  if (
+    pedido.requiereRetorno &&
+    pedido.ubicacionRetorno &&
+    (!pedido.ubicacionRetorno.calle || !pedido.ubicacionRetorno.localidad)
+  ) {
+    throw new ApiError("Completá la dirección a la que vuelve el retorno.");
   }
   if (!pedido.descripcion.trim()) {
     throw new ApiError("Contanos qué estás enviando.");
@@ -136,6 +147,10 @@ export const portalApi = {
           distanciaKm: pedido.distanciaKm,
           valorDeclarado: pedido.valorDeclarado,
           requiereRetorno: pedido.requiereRetorno,
+          ubicacionRetorno: pedido.requiereRetorno
+            ? pedido.ubicacionRetorno
+            : undefined,
+          tipoPaquete: pedido.tipoPaquete,
           descripcion: pedido.descripcion,
           formaPago,
           observaciones: pedido.observaciones,

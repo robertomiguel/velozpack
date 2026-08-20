@@ -10,7 +10,12 @@ import { createTicketsSlice } from "./slices/ticketsSlice";
 import { createUiSlice } from "./slices/uiSlice";
 import { createVehiculosSlice } from "./slices/vehiculosSlice";
 import { createCodigoSeguimiento } from "@/lib/id";
-import { USUARIOS_SEED } from "@/lib/seed";
+import {
+  CLIENTES_SEED,
+  EMPLEADOS_SEED,
+  ticketsSeed,
+  USUARIOS_SEED,
+} from "@/lib/seed";
 import type { AppState } from "./types";
 
 export const STORAGE_KEY = "cadeteria-mvp";
@@ -33,7 +38,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 3,
+      version: 4,
       // Las migraciones son acumulativas y conservan siempre los datos cargados
       // en el navegador: solo tocan lo que cambió de forma.
       migrate: (persistido, version) => {
@@ -52,6 +57,43 @@ export const useAppStore = create<AppState>()(
                 ? ticket
                 : { ...ticket, codigoSeguimiento: createCodigoSeguimiento() },
             ),
+          };
+        }
+        // v4: las direcciones de la demo llevaban coordenadas puestas a ojo, de
+        // hasta 6 km de error. Ahora salen del geocodificador, así que a los
+        // registros que vienen de la semilla se les repone su dirección — es el
+        // único campo que cambió, y sin coordenadas buenas no hay distancia,
+        // zona ni recorrido que cierren.
+        if (version < 4) {
+          const direcciones = new Map(
+            CLIENTES_SEED.map((cliente) => [cliente.id, cliente.direccion]),
+          );
+          const domicilios = new Map(
+            EMPLEADOS_SEED.map((empleado) => [empleado.id, empleado.direccion]),
+          );
+          const puntos = new Map(
+            ticketsSeed().map((ticket) => [
+              ticket.id,
+              { origen: ticket.origen, destino: ticket.destino },
+            ]),
+          );
+
+          guardado = {
+            ...guardado,
+            clientes: (guardado.clientes ?? []).map((cliente) =>
+              direcciones.has(cliente.id)
+                ? { ...cliente, direccion: direcciones.get(cliente.id)! }
+                : cliente,
+            ),
+            empleados: (guardado.empleados ?? []).map((empleado) =>
+              domicilios.has(empleado.id)
+                ? { ...empleado, direccion: domicilios.get(empleado.id)! }
+                : empleado,
+            ),
+            tickets: (guardado.tickets ?? []).map((ticket) => {
+              const semilla = puntos.get(ticket.id);
+              return semilla ? { ...ticket, ...semilla } : ticket;
+            }),
           };
         }
         return guardado;

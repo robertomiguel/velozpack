@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ApiError, clientesApi } from "@/api";
-import { UbicacionFieldset } from "@/components/tickets/UbicacionFieldset";
+import { ComboDireccion } from "@/components/mapa/ComboDireccion";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
@@ -192,12 +192,25 @@ export function ClienteFormModal({ cliente, onCerrar }: Props) {
           </div>
         </fieldset>
 
-        <UbicacionFieldset
-          titulo="Domicilio"
-          valor={datos.direccion}
-          onCambio={(direccion) => set("direccion", direccion)}
-          conContacto={false}
-        />
+        <fieldset className="rounded-lg border border-slate-200 p-4">
+          <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Domicilio
+          </legend>
+          <p className="mb-3 text-xs text-slate-500">
+            Es el origen por defecto de sus envíos. Elegilo del buscador para que
+            quede con coordenadas: de ahí salen la distancia, la zona y el precio.
+          </p>
+          <ComboDireccion
+            etiqueta="Dirección"
+            valor={datos.direccion}
+            onCambio={(direccion) => set("direccion", direccion)}
+            tono="azul"
+            placeholder="Av. Corrientes 1234, CABA"
+            conMapa
+            detalleSiempre
+            conContacto={false}
+          />
+        </fieldset>
 
         <fieldset className="rounded-lg border border-slate-200 p-4">
           <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">

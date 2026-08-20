@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { HydrationGate } from "@/components/layout/HydrationGate";
+import { Archivo, Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/Toaster";
+import { MAPLIBRE_CSS_URL, MAPLIBRE_JS_URL } from "@/lib/maplibre";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,6 +12,14 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+// Solo la titulación de la home pública. Se pide el eje de ancho para poder
+// usarla semicondensada.
+const archivo = Archivo({
+  variable: "--font-archivo",
+  subsets: ["latin"],
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
@@ -27,16 +35,33 @@ export const viewport = {
 };
 
 /**
- * Layout raíz: solo lo común a las tres aplicaciones (backoffice, cadete y
- * portal del cliente). Cada una arma su propio marco en su route group.
+ * Layout raíz: solo lo común a la home pública y a las tres aplicaciones
+ * (backoffice, cadete y portal del cliente). Cada una arma su propio marco en su
+ * route group, y quien necesite el store se envuelve en `HydrationGate`.
  */
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es-AR" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html
+      lang="es-AR"
+      className={`${geistSans.variable} ${geistMono.variable} ${archivo.variable}`}
+    >
+      <head>
+        {/*
+          El mapa se abre en casi todas las pantallas y su librería vive en un
+          CDN. Sin esto la descarga arranca recién cuando monta el componente y
+          el pin del origen tarda más de un segundo en aparecer; precargándola
+          viaja en paralelo con el HTML.
+        */}
+        <link rel="preconnect" href="https://unpkg.com" crossOrigin="" />
+        <link rel="preconnect" href="https://tiles.openfreemap.org" crossOrigin="" />
+        <link rel="preconnect" href="https://photon.komoot.io" crossOrigin="" />
+        <link rel="preload" as="script" href={MAPLIBRE_JS_URL} />
+        <link rel="preload" as="style" href={MAPLIBRE_CSS_URL} />
+      </head>
       <body className="font-sans antialiased">
-        <HydrationGate>{children}</HydrationGate>
+        {children}
         <Toaster />
       </body>
     </html>

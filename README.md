@@ -27,8 +27,8 @@ contraseña son iguales.** La pantalla los lista y completa los campos con un cl
 
 | Usuario / clave | Rol | Quién es | Va a |
 |---|---|---|---|
-| `admin` | Administrador | Hernán Peralta | `/` — backoffice |
-| `operador` | Operador | Carolina Ferreyra | `/` — backoffice |
+| `admin` | Administrador | Hernán Peralta | `/panel` — backoffice |
+| `operador` | Operador | Carolina Ferreyra | `/panel` — backoffice |
 | `cadete` | Cadete | Martín Gómez | `/cadete` — su jornada (móvil) |
 | `cadete2`, `cadete3` | Cadete | Sofía Ramírez, Diego Sosa | `/cadete` |
 | `cliente` | Cliente | Álvarez Abogados | `/portal` — sus envíos (móvil) |
@@ -47,11 +47,12 @@ También se puede entrar con el correo del usuario en lugar del nombre de ingres
 ```
 src/
   app/                    # rutas (páginas finas: solo montan la pantalla)
-    layout.tsx            # raíz: fuentes, hidratación y toasts — nada más
+    layout.tsx            # raíz: fuentes y toasts — nada más
+    page.tsx              # home pública: promoción del servicio, sin sesión
     ingresar/             # ingreso público, redirige según el rol
     (bo)/                 # backoffice — admin y operador
-      layout.tsx          #   GuardRol + AppShell
-      page.tsx            #   panel operativo
+      layout.tsx          #   HydrationGate + GuardRol + AppShell
+      panel/              #   panel operativo
       tickets/            #   listado + detalle del envío
       recorridos/         #   hojas de ruta
       clientes/  empleados/  vehiculos/  costos/  liquidaciones/
@@ -61,8 +62,10 @@ src/
       pedir/  perfil/  envios/[id]/
     seguimiento/[codigo]/ # seguimiento público, sin sesión
   components/
+    home/                 # home pública: hero, hoja de ruta, servicios, cobertura
     auth/                 # GuardRol, IngresoScreen, BotonSalir
-    layout/               # AppShell + Sidebar/Topbar (BO), ShellMovil (cadete y cliente)
+    layout/               # AppShell + Sidebar/Topbar (BO), ShellMovil (cadete y
+                          #   cliente), NavPublica (pantallas públicas)
     ui/                   # Button, Card, Modal, DataTable, Badge, Field, …
     dashboard/  tickets/  clientes/  empleados/  vehiculos/  costos/
     mapa/                 # mapa (MapLibre + OpenFreeMap): selector de punto y trazado de ruta
@@ -111,7 +114,36 @@ Las pantallas **leen** del store (reactivo) y **escriben** por la capa `api`.
 | **Mi recorrido** (cadete) | Su hoja de ruta ordenada con mapa, y confirmación de cada paso |
 | **Portal** (cliente) | Sus envíos, pedido nuevo con mapa y precio estimado, perfil y cuenta corriente |
 | **Seguimiento** (público) | Estado de un envío por código, sin ingresar |
+| **Home** (pública) | Promoción del servicio: servicios, cobertura, cómo viaja un envío |
 | **Liquidaciones** | Comisiones por cadete, efectivo a rendir, por período |
+
+## Home pública
+
+`/` es la cara comercial: qué se puede mandar, hasta dónde llega y cómo viaja un
+envío. No lee del store ni pide sesión, así que es la única pantalla que se
+prerenderiza entera y se ve antes de que el navegador rehidrate nada. Por eso
+`HydrationGate` bajó del layout raíz a cada aplicación (`(bo)`, `cadete`,
+`portal`) y a las dos pantallas públicas que sí consultan datos (`ingresar` y
+`seguimiento`).
+
+La sección central cuenta el envío como una **hoja de ruta de cinco paradas** —
+pendiente, asignado, retirado, en tránsito, entregado—, que son los mismos
+estados que maneja el ticket: la numeración es el orden real en el que el envío
+cambia de mano, no un adorno. La línea que las une se traza sola con
+`animation-timeline: view()`, y donde el navegador no la soporta aparece dibujada
+de entrada.
+
+El esquema de color es el de la aplicación (`marca-*` sobre grises `slate`). Suma
+una tercera familia tipográfica, **Archivo** en ancho semicondensado, solo para
+titulación (`.tipo-titulo`), y usa la mono del sistema para volantas y códigos
+(`.tipo-volanta`). Las fotografías son de Unsplash y se sirven desde su CDN:
+`images.unsplash.com` es el único origen remoto habilitado en `next.config.ts`.
+
+La barra de arriba (`NavPublica`) es la misma en las tres pantallas públicas
+—home, seguimiento e ingreso—, así que desde cualquiera se vuelve al inicio. Sus
+enlaces de sección apuntan a `/` con ancla para funcionar fuera de la home, y la
+prop `actual` oculta el acceso de la pantalla en la que ya se está: en `/ingresar`
+queda "Seguir un envío" y en `/seguimiento`, "Ingresar".
 
 ## Aplicación del cadete
 
